@@ -1,63 +1,60 @@
 import { app } from "../src/app";
 
-async function handleRequest(incomingRequest: any): Promise<Response> {
-  let request: Request;
+interface NodeLikeRequest {
+  url?: string;
+  method?: string;
+  headers?: Record<string, string | string[] | undefined>;
+  body?: unknown;
+}
 
-  if (incomingRequest && typeof incomingRequest.headers?.get !== "function") {
-    const urlStr = `https://${incomingRequest.headers?.host || "localhost"}${incomingRequest.url || "/"}`;
-    const headers = new Headers();
+function isWebRequest(value: Request | NodeLikeRequest): value is Request {
+  return (
+    value instanceof Request ||
+    typeof (value as unknown as { headers?: { get?: unknown } }).headers?.get ===
+      "function"
+  );
+}
 
-    for (const [key, value] of Object.entries(incomingRequest.headers || {})) {
-      if (Array.isArray(value)) {
-        value.forEach((v) => headers.append(key, v));
-      } else if (value) {
-        headers.set(key, value as string);
-      }
-    }
-
-    let body: BodyInit | undefined = undefined;
-    const method = incomingRequest.method || "GET";
-
-    if (method !== "GET" && method !== "HEAD" && incomingRequest.body) {
-      body =
-        typeof incomingRequest.body === "string"
-          ? incomingRequest.body
-          : JSON.stringify(incomingRequest.body);
-    }
-
-    request = new Request(urlStr, { method, headers, body });
-  } else {
-    request = incomingRequest as Request;
+function toWebRequest(incomingRequest: Request | NodeLikeRequest): Request {
+  if (isWebRequest(incomingRequest)) {
+    return incomingRequest;
   }
 
-  let pathname = "unknown";
-  let url: URL | undefined;
+  const hostHeader = incomingRequest.headers?.host;
+  const host = Array.isArray(hostHeader) ? hostHeader[0] : hostHeader;
+  const urlStr = `https://${host || "localhost"}${incomingRequest.url || "/"}`;
+  const headers = new Headers();
 
-  try {
-    const urlStr = request.url;
-    const isAbsolute =
-      urlStr.startsWith("http://") || urlStr.startsWith("https://");
-    url = isAbsolute
-      ? new URL(urlStr)
-      : new URL(
-          urlStr,
-          `https://${request.headers.get("host") || "localhost"}`,
-        );
-    pathname = url.pathname;
-  } catch (e) {
-    console.error("Failed to parse URL:", request.url, e);
+  for (const [key, value] of Object.entries(incomingRequest.headers ?? {})) {
+    if (Array.isArray(value)) {
+      value.forEach((v) => headers.append(key, v));
+    } else if (value) {
+      headers.set(key, value);
+    }
   }
 
-  console.log(`[${request.method}] ${pathname} - Backend function started`);
+  let body: BodyInit | undefined;
+  const method = incomingRequest.method || "GET";
+
+  if (method !== "GET" && method !== "HEAD" && incomingRequest.body) {
+    body =
+      typeof incomingRequest.body === "string"
+        ? incomingRequest.body
+        : JSON.stringify(incomingRequest.body);
+  }
+
+  return new Request(urlStr, { method, headers, body });
+}
+
+async function handleRequest(
+  incomingRequest: Request | NodeLikeRequest,
+): Promise<Response> {
+  const request = toWebRequest(incomingRequest);
 
   try {
-    const response = await app.handle(request);
-    console.log(
-      `[${request.method}] ${pathname} - Handled: ${response.status}`,
-    );
-    return response;
-  } catch (error) {
-    console.error(`[${request.method}] ${pathname} - CRASH:`, error);
+    return await app.handle(request);
+  } catch (error: unknown) {
+    console.error("[vercel] Unhandled runtime error:", error);
 
     return new Response(
       JSON.stringify({

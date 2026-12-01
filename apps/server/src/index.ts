@@ -6,10 +6,11 @@ if (!process.env.VERCEL) {
 
   const bunVersion = typeof Bun !== "undefined" ? Bun.version : "unknown";
   console.log(
-    `🦊 Amertask API berjalan di http://localhost:${app.server?.port}`,
+    `[server] Amertask API berjalan di http://localhost:${app.server?.port} (Bun v${bunVersion})`,
   );
-  console.log(`   Bun v${bunVersion}`);
-  console.log(`📚 Swagger docs: http://localhost:${app.server?.port}/docs`);
+  console.log(
+    `[server] Swagger docs: http://localhost:${app.server?.port}/docs`,
+  );
 }
 
 export default app;
