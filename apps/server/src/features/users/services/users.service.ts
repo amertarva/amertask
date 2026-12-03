@@ -4,6 +4,7 @@ import {
   resolveExistingUserId,
 } from "../../../shared/clients/user-identity";
 import { getUserTeams } from "../../teams";
+import { getUserCommitDatesForActivity } from "../../integrations";
 import type { UpdateProfilePayload, UserRow } from "../models/users.model";
 import {
   findUserById,
@@ -62,14 +63,18 @@ export async function getUserActivity(
   const startDate = new Date();
   startDate.setDate(startDate.getDate() - days);
 
-  const rows = await findUserIssueCreatedDates(
-    candidateUserIds,
-    startDate.toISOString(),
-  );
+  const [rows, commitDates] = await Promise.all([
+    findUserIssueCreatedDates(candidateUserIds, startDate.toISOString()),
+    getUserCommitDatesForActivity(candidateUserIds, startDate.toISOString()),
+  ]);
+  const allDates = [
+    ...rows.map((issue) => issue.created_at),
+    ...commitDates,
+  ];
   const activityMap = new Map<string, number>();
 
-  for (const issue of rows) {
-    const date = new Date(issue.created_at).toISOString().split("T")[0];
+  for (const timestamp of allDates) {
+    const date = new Date(timestamp).toISOString().split("T")[0];
     activityMap.set(date, (activityMap.get(date) ?? 0) + 1);
   }
 
@@ -80,8 +85,8 @@ export async function getUserActivity(
 
   const last30Days = new Date();
   last30Days.setDate(last30Days.getDate() - 30);
-  const totalLast30Days = rows.filter(
-    (i) => new Date(i.created_at) >= last30Days,
+  const totalLast30Days = allDates.filter(
+    (timestamp) => new Date(timestamp) >= last30Days,
   ).length;
 
   let currentStreak = 0;

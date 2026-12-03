@@ -4,6 +4,7 @@ import { analyticsRoutes } from "./analytics";
 import { authRoutes } from "./auth";
 import { exportRoutes } from "./export";
 import { inboxRoutes } from "./inbox";
+import { integrationsRoutes } from "./integrations";
 import { issuesRoutes } from "./issues";
 import { planningRoutes } from "./planning";
 import { requirementsRoutes } from "./requirements";
@@ -26,5 +27,6 @@ export const featureRoutes = new Elysia({ name: "feature-routes" })
   .use(srsRoutes)
   .use(exportRoutes)
   .use(inboxRoutes)
+  .use(integrationsRoutes)
   .use(analyticsRoutes);
 

@@ -5,6 +5,7 @@ interface NodeLikeRequest {
   method?: string;
   headers?: Record<string, string | string[] | undefined>;
   body?: unknown;
+  rawBody?: string | Buffer;
 }
 
 function isWebRequest(value: Request | NodeLikeRequest): value is Request {
@@ -36,11 +37,19 @@ function toWebRequest(incomingRequest: Request | NodeLikeRequest): Request {
   let body: BodyInit | undefined;
   const method = incomingRequest.method || "GET";
 
-  if (method !== "GET" && method !== "HEAD" && incomingRequest.body) {
-    body =
-      typeof incomingRequest.body === "string"
-        ? incomingRequest.body
-        : JSON.stringify(incomingRequest.body);
+  if (method !== "GET" && method !== "HEAD") {
+    // Preserve exact raw bytes when provided (required for GitHub webhook HMAC validation).
+    if (incomingRequest.rawBody !== undefined) {
+      body =
+        typeof incomingRequest.rawBody === "string"
+          ? incomingRequest.rawBody
+          : new Uint8Array(incomingRequest.rawBody);
+    } else if (incomingRequest.body) {
+      body =
+        typeof incomingRequest.body === "string"
+          ? incomingRequest.body
+          : JSON.stringify(incomingRequest.body);
+    }
   }
 
   return new Request(urlStr, { method, headers, body });

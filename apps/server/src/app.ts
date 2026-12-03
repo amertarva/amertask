@@ -73,6 +73,7 @@ export const app = new Elysia()
           { name: "SRS", description: "SRS document management" },
           { name: "Export", description: "Google Docs document export" },
           { name: "Inbox", description: "Notifications" },
+          { name: "Integrations", description: "GitHub Jira-style sync and Discord notifications" },
           { name: "Analytics", description: "Analytics & reporting" },
         ],
       },

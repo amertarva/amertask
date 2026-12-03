@@ -1,2 +1,8 @@
 export { teamsRoutes } from "./routes/teams.routes";
-export { getTeamNameById, getUserTeams } from "./services/teams.service";
+export {
+  getTeamBySlug,
+  getTeamNameById,
+  getUserTeams,
+  updateTeamSettings,
+} from "./services/teams.service";
+export { getTeamMembers } from "./services/teams.members.service";
